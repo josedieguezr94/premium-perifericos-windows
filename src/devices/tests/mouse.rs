@@ -38,7 +38,8 @@ impl Mouse {
                 reply[9] = self.dpi.lift_off;
             }
             (12, 1, []) => reply[1] = 0x7f,
-            (12, 2, []) => reply[0] = self.rate,
+            (12, 2, [0]) => reply[0] = 3,
+            (12, 2, [1]) => reply[0] = self.rate,
             (10, 1, [2]) => {
                 self.writes += 1;
                 self.host = true;
@@ -91,6 +92,18 @@ fn mouse() -> (Worker, Rc<RefCell<Mouse>>) {
     w.setup_pending();
     assert_eq!(m.borrow().writes, 0);
     (w, m)
+}
+
+#[test]
+fn receiver_frequency_is_independent_of_the_direct_connection() {
+    let (mut w, m) = mouse();
+    m.borrow_mut().rate = 2;
+    w.read_mouse(0).unwrap();
+    assert_eq!(w.devices[0].mouse.as_ref().unwrap().rate, Some(2));
+    w.devices[0].link = Link::Bluetooth;
+    w.read_mouse(0).unwrap();
+    assert_eq!(w.devices[0].mouse.as_ref().unwrap().rate, Some(3));
+    assert_eq!(m.borrow().writes, 0);
 }
 
 #[test]

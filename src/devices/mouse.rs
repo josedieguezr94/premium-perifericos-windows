@@ -24,7 +24,10 @@ impl Worker {
     fn mouse_state(&mut self, d: usize) -> Result<State, CallError> {
         let host = self.host_mode(d)?;
         let dpi = Dpi::decode(&self.dcall(d, F::EXTENDED_DPI, 5, &[0])?);
-        let rate = self.dcall(d, F::EXTENDED_REPORT_RATE, 2, &[])?[0];
+        // 0x8061 reads a specific connection (0 = direct, 1 = gaming wireless).
+        // The setter, by contrast, always targets the active connection.
+        let connection = u8::from(self.devices[d].link == super::Link::Receiver);
+        let rate = self.dcall(d, F::EXTENDED_REPORT_RATE, 2, &[connection])?[0];
         if dpi.x == 0 || dpi.y == 0 || rate >= 8 {
             return Err(CallError::Verification);
         }
