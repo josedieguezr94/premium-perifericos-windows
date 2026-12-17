@@ -1,6 +1,6 @@
 [package]
 name = "premium-perifericos"
-version = "0.1.1"
+version = "1.0.0"
 description = "Premium Periféricos: batería y ajustes del teclado y el mouse Logitech desde la barra de tareas"
 license = "MIT"
 repository = "https://github.com/josedieguezr94/premium-perifericos-windows"

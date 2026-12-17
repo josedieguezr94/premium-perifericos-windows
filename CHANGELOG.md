@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 1.0.0 · 17-12-2026
+
+- Primera versión con ejecutable para Windows 11 x64. Se puede usar sin instalar Rust.
+- El mouse conectado por LIGHTSPEED ahora indica y verifica la frecuencia inalámbrica.
+  Antes, al cambiarla, la app podía leer el valor del cable y deshacer un cambio válido.
+- El receptor y el mouse pueden avisar varias veces de una misma reconexión. La app agrupa
+  esos avisos por dispositivo durante dos segundos. Una desconexión inicia un ciclo nuevo.
+- Se verificaron en equipos reales la persistencia de luz y Fn del MX Keys Mini, la
+  reaplicación de DPI y frecuencia del PRO X SUPERLIGHT 2c tras apagarlo y prenderlo y el
+  retorno a su perfil interno al salir.
+
 ## 0.1.1 · 17-12-2026
 
 Primera publicación del código fuente para Windows 11 bajo licencia MIT.

@@ -8,6 +8,8 @@ derecho en el ícono junto al reloj.
 
 *Vista de ejemplo con datos simulados.*
 
+**[Descargar Premium Periféricos 1.0.0 para Windows 11 x64](https://github.com/josedieguezr94/premium-perifericos-windows/releases/download/v1.0.0/premium-perifericos.exe)** · [Notas y suma SHA-256](https://github.com/josedieguezr94/premium-perifericos-windows/releases/tag/v1.0.0)
+
 ## Compatibilidad
 
 | Dispositivo | Conexión | Funciones |
@@ -15,19 +17,33 @@ derecho en el ícono junto al reloj.
 | MX Keys Mini | Bluetooth LE directo a Windows | Batería, luz automática o fija, fila F1–F12 y bloqueo de Bloq Mayús, Insert o Windows |
 | PRO X SUPERLIGHT 2c | Receptor USB LIGHTSPEED | Batería, sensibilidad en DPI y frecuencias de sondeo admitidas por el mouse |
 
-**Estado de la versión 0.1.1.** Se verificaron la lectura de batería y las reconexiones de ambos
-modelos, los avisos de batería baja del teclado y los cambios de luz y Fn. Los cambios de DPI
-y frecuencia se probaron con un mouse simulado. Queda por comprobar en el dispositivo real que
-se reapliquen al encenderlo y que el perfil interno se recupere al salir. También falta comprobar
-la luz y Fn tras apagar y prender físicamente el teclado.
+**Pruebas con dispositivos reales.** Tras apagar y volver a encender cada dispositivo,
+el MX Keys Mini conservó los ajustes de luz y Fn y la app reaplicó la sensibilidad y la
+frecuencia del PRO X SUPERLIGHT 2c. Al salir, el mouse recuperó su perfil interno.
+También se verificaron las lecturas de batería y los avisos de batería baja del teclado.
 
 La aplicación funciona sin G HUB ni Logi Options+. Otros modelos con HID++ 2.0 podrían
 ofrecer algunas funciones. Las conexiones de la tabla son las que se han probado.
 
-## Primer uso
+## Primer uso con el ejecutable
 
-Este repositorio distribuye **código fuente**. Para generar el programa en Windows 11 de
-64 bits (x64) necesitas [Rust estable con MSVC](https://rustup.rs/) y las
+1. Empareja el teclado por Bluetooth o conecta el receptor LIGHTSPEED del mouse.
+2. Descarga `premium-perifericos.exe` desde [Releases](https://github.com/josedieguezr94/premium-perifericos-windows/releases/latest).
+   Guárdalo en una carpeta estable de tu cuenta y ábrelo. El programa funciona desde esa ubicación.
+3. Busca el ícono junto al reloj. Activa **Iniciar con Windows** en el menú del clic derecho
+   si quieres que se abra al iniciar sesión.
+
+El ejecutable se distribuye sin firma digital. Puedes comparar la suma SHA-256 de tu
+descarga con la publicada en la versión. Desde PowerShell, en la carpeta del archivo, ejecuta
+`Get-FileHash -Algorithm SHA256 .\premium-perifericos.exe`.
+
+Para actualizar una copia existente, elige **Salir** y reemplaza el ejecutable en la misma
+carpeta. Si usaste el script de instalación, la carpeta es
+`%LOCALAPPDATA%\Programs\PremiumPerifericos`. Vuelve a abrirlo después del reemplazo.
+
+## Instalación opcional desde el código fuente
+
+Para compilar en Windows 11 x64 necesitas [Rust estable con MSVC](https://rustup.rs/) y las
 [herramientas de compilación de Visual Studio](https://visualstudio.microsoft.com/es/visual-cpp-build-tools/)
 con **Desarrollo para el escritorio con C++** y Windows SDK.
 
@@ -44,7 +60,7 @@ crea un acceso en el menú Inicio y abre la aplicación. La primera instalación
 **Iniciar con Windows**. Puedes desmarcarlo desde el menú del ícono. Las actualizaciones
 conservan tu preferencia y se detienen si la copia anterior no cierra correctamente.
 
-### Probar sin instalar
+### Compilar sin usar el instalador
 
 También puedes usar esta opción si PowerShell no permite ejecutar scripts. Compila y abre
 la aplicación desde la misma carpeta.
@@ -114,6 +130,8 @@ cargo build --release --locked
 
 El proyecto usa una implementación propia del protocolo. [Solaar](https://github.com/pwr-Solaar/Solaar)
 y [libratbag](https://github.com/libratbag/libratbag) sirvieron como referencias técnicas.
+Para distinguir la frecuencia por cable de la inalámbrica se consultó la
+[documentación de OpenLogi sobre HID++ 0x8061](https://github.com/AprilNEA/OpenLogi/pull/1808).
 
 [Historial de cambios](CHANGELOG.md) · [Licencia MIT](LICENSE)
 
