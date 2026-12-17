@@ -1,0 +1,26 @@
+#pragma code_page(65001)
+1 ICON "app.ico"
+1 24 "generated.manifest"
+1 VERSIONINFO
+FILEVERSION @FILE_VERSION@
+PRODUCTVERSION @FILE_VERSION@
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "340A04B0"
+    BEGIN
+      VALUE "FileDescription", "Premium Periféricos"
+      VALUE "FileVersion", "@VERSION@"
+      VALUE "InternalName", "premium-perifericos"
+      VALUE "OriginalFilename", "premium-perifericos.exe"
+      VALUE "ProductName", "Premium Periféricos"
+      VALUE "ProductVersion", "@VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x340A, 1200
+  END
+END

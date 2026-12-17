@@ -1,0 +1,10 @@
+/target
+*.bmp
+registro.txt
+registro-anterior.txt
+ajustes.txt
+ajustes.txt.*.tmp
+*.exe
+*.pdb
+.env
+.env.*
