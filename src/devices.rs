@@ -26,6 +26,8 @@ pub const WM_NOTICE: u32 = WM_APP + 2;
 
 const REFRESH_EVERY: Duration = Duration::from_secs(5 * 60);
 const REPLY_TIMEOUT: Duration = Duration::from_millis(1500);
+// A receiver can announce one wake-up via 0x41 and several 0x1D4B reports.
+const RECONNECT_BURST: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -209,8 +211,28 @@ struct Device {
     /// Sensitivity and rate of the mouse's own profile, read before taking control.
     base: Option<(Dpi, u8)>,
     needs_setup: bool,
+    last_reconnect: Option<Instant>,
     /// 0: no alert shown, 1: "low" shown, 2: "almost empty" shown (reset when charging).
     alert: u8,
+}
+
+impl Device {
+    fn disconnected(&mut self) {
+        self.online = false;
+        self.needs_setup = false;
+        self.last_reconnect = None;
+    }
+
+    fn reconnected(&mut self, now: Instant) {
+        // Keep the first timestamp so a stream of events cannot extend the window.
+        if self.online && self.last_reconnect.is_some_and(|t| now.saturating_duration_since(t) < RECONNECT_BURST) {
+            return;
+        }
+        self.last_reconnect = Some(now);
+        self.online = true;
+        self.needs_setup = true;
+        log!("{}: se reconectó", self.name);
+    }
 }
 
 #[derive(Debug)]
@@ -370,7 +392,7 @@ impl Worker {
         self.transports.remove(&id);
         for d in self.devices.iter_mut().filter(|d| d.transport == Some(id)) {
             d.transport = None;
-            d.online = false;
+            d.disconnected();
         }
     }
 
@@ -446,7 +468,7 @@ impl Worker {
         if let Err(e) = &answer {
             if e.offline() && self.devices[d].online {
                 log!("{}: {}", self.devices[d].name, e.describe());
-                self.devices[d].online = false;
+                self.devices[d].disconnected();
             }
         }
         answer
@@ -562,6 +584,7 @@ impl Worker {
                     mouse: None,
                     base: None,
                     needs_setup: true,
+                    last_reconnect: None,
                     alert: 0,
                 });
                 self.next_id += 1;
@@ -574,6 +597,7 @@ impl Worker {
         dev.features.clear();
         dev.online = true;
         dev.needs_setup = true;
+        dev.last_reconnect = None;
         Some(d)
     }
 
@@ -625,8 +649,7 @@ impl Worker {
                 continue;
             }
             if !was_online {
-                log!("{} volvió", self.devices[d].name);
-                self.devices[d].needs_setup = true;
+                self.devices[d].reconnected(Instant::now());
                 continue;
             }
             match self.devices[d].kind {
@@ -826,13 +849,12 @@ impl Worker {
     fn handle_report(&mut self, t: u32, report: &[u8]) {
         if let Some((index, online)) = hidpp::parse_connection(report) {
             match self.devices.iter().position(|d| d.transport == Some(t) && d.index == index) {
-                Some(d) if online => self.devices[d].needs_setup = true,
+                Some(d) if online => self.devices[d].reconnected(Instant::now()),
                 Some(d) => {
                     if self.devices[d].online {
                         log!("{}: se desconectó", self.devices[d].name);
                     }
-                    self.devices[d].online = false;
-                    self.devices[d].needs_setup = false;
+                    self.devices[d].disconnected();
                     self.publish();
                 }
                 None if online => {
@@ -856,9 +878,8 @@ impl Worker {
             return;
         };
         let is = |w: &Worker, id: u16| w.devices[d].features.get(&id).is_some_and(|&i| i != 0 && i == event.feature_index);
-        if !self.devices[d].online {
-            self.devices[d].online = true;
-            self.devices[d].needs_setup = true;
+        if !self.devices[d].online || is(self, F::WIRELESS_STATUS) {
+            self.devices[d].reconnected(Instant::now());
         }
         if is(self, F::UNIFIED_BATTERY) && event.function == 0 {
             self.set_battery(d, hidpp::decode_unified_battery(&event.params));
@@ -866,9 +887,6 @@ impl Worker {
         } else if is(self, F::BATTERY_STATUS) && event.function == 0 {
             self.set_battery(d, hidpp::decode_battery_status(&event.params));
             self.publish();
-        } else if is(self, F::WIRELESS_STATUS) {
-            log!("{}: se reconectó", self.devices[d].name);
-            self.devices[d].needs_setup = true;
         } else if is(self, F::FN_INVERSION) || is(self, F::BACKLIGHT2) || is(self, F::DISABLE_KEYS) {
             self.read_keyboard(d);
             self.publish();

@@ -28,6 +28,7 @@ fn simulated_device() -> Worker {
         mouse: None,
         base: None,
         needs_setup: true,
+        last_reconnect: None,
         alert: 0,
     });
     worker.mock_call = Some(Box::new(|index, function, params| {
@@ -54,6 +55,43 @@ fn discovery_populates_the_view_and_registers_wireless_events_before_sleep() {
     assert!(w.devices[0].needs_setup);
     w.setup_pending();
     assert!(!w.devices[0].needs_setup);
+}
+
+#[test]
+fn one_setup_for_a_burst_even_across_separate_waits() {
+    let mut w = simulated_device();
+    w.setup_pending();
+    w.handle_report(1, &[0x10, 1, 0x41, 4, 0xe1, 0, 0]);
+    w.handle_report(1, &[0x10, 1, 0x41, 4, 0xa1, 0, 0]);
+    let first = w.devices[0].last_reconnect.unwrap();
+    w.setup_pending();
+    w.handle_report(1, &event(13));
+    w.handle_report(1, &event(13));
+    assert!(!w.devices[0].needs_setup);
+    assert_eq!(w.devices[0].last_reconnect, Some(first));
+    let mut battery = event(7);
+    battery[4] = 66;
+    w.handle_report(1, &battery);
+    assert_eq!(w.devices[0].battery.unwrap().percent, 66);
+    w.handle_report(1, &[0x10, 1, 0x41, 4, 0xe1, 0, 0]);
+    w.handle_report(1, &event(13));
+    assert!(w.devices[0].needs_setup);
+}
+
+#[test]
+fn reconnect_window_expires_and_does_not_hide_retry_after_error() {
+    let mut w = simulated_device();
+    let d = &mut w.devices[0];
+    let start = Instant::now();
+    d.reconnected(start);
+    d.needs_setup = false;
+    d.reconnected(start + RECONNECT_BURST - Duration::from_millis(1));
+    assert!(!d.needs_setup);
+    d.reconnected(start + RECONNECT_BURST);
+    assert!(d.needs_setup);
+    d.disconnected();
+    d.reconnected(start + RECONNECT_BURST);
+    assert!(d.needs_setup && d.online);
 }
 
 #[test]
